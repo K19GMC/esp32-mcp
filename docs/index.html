@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>esp32-mcp — browser flasher</title>
+<meta name="description" content="Flash the esp32-mcp (ECP) firmware onto an ESP32, ESP32-S3 or ESP32-C3 straight from your browser. No toolchain, no drivers to install." />
+<meta name="theme-color" content="#080b0e" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='5' y='5' width='14' height='14' rx='3' fill='none' stroke='%233ee08f' stroke-width='2'/%3E%3Crect x='9.5' y='9.5' width='5' height='5' rx='1' fill='%233ee08f'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<div class="wrap">
+  <div class="topbar">
+    <span class="brand">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="6" y="6" width="12" height="12" rx="2.5" stroke="#3ee08f" stroke-width="1.7"/>
+        <rect x="10" y="10" width="4" height="4" rx="1" fill="#3ee08f"/>
+        <path d="M9 3v2M12 3v2M15 3v2M9 19v2M12 19v2M15 19v2M3 9h2M3 12h2M3 15h2M19 9h2M19 12h2M19 15h2" stroke="#3ee08f" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      <span class="name">esp32<b>-mcp</b></span>
+    </span>
+    <span class="spacer"></span>
+    <nav>
+      <a href="#flash">Flasher</a>
+      <a href="#next">Agent setup</a>
+      <a href="https://github.com/K19GMC/esp32-mcp" target="_blank" rel="noopener">GitHub ↗</a>
+    </nav>
+  </div>
+
+  <header class="hero">
+    <span class="eyebrow"><span class="dot"></span> Web Serial · no toolchain</span>
+    <h1>Flash your ESP32<br /><span class="dim">from the browser.</span></h1>
+    <p class="lede">
+      This page writes the <b>esp32-mcp</b> firmware — the ECP serial protocol that lets an AI
+      agent read pins, drive PWM and servos, and watch for button presses — straight onto a
+      connected board. Pick a board, connect, flash. Nothing to install.
+    </p>
+  </header>
+
+  <div id="support" class="callout warn" role="alert">
+    <span class="ic" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 8v5m0 3.5v.01M10.3 3.9 2.4 17.6a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" stroke="#f5b544" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </span>
+    <div>
+      <b>This browser can’t reach serial ports.</b>
+      <span> Web Serial needs <b>Chrome, Edge or Opera on desktop</b> over HTTPS. Safari, Firefox and mobile browsers are not supported. On Chrome for Android it works with a USB-OTG cable.</span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- ---------------- flasher ---------------- -->
+    <main class="panel" id="flash">
+
+      <section class="step">
+        <div class="step-head">
+          <span class="step-num">1</span>
+          <h2>Choose your board</h2>
+          <span class="hint">pick the exact model</span>
+        </div>
+        <div class="boards" id="boards" role="radiogroup" aria-label="Board model"></div>
+      </section>
+
+      <section class="step">
+        <div class="step-head">
+          <span class="step-num">2</span>
+          <h2>Connect the board</h2>
+          <span class="hint" id="connectHint">USB data cable</span>
+        </div>
+        <div class="row">
+          <button class="btn btn-primary" id="connectBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 7V3m6 4V3M7 7h10v5a5 5 0 0 1-5 5 5 5 0 0 1-5-5V7Zm5 10v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            Connect
+          </button>
+          <button class="btn btn-ghost btn-sm" id="disconnectBtn" disabled>Disconnect</button>
+          <span class="status" id="connStatus" data-state="idle"><span class="pip"></span><span class="label">Not connected</span></span>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <p style="margin:0;font-size:13.5px;color:var(--muted);max-width:520px">
+            Plug the board into <b style="color:var(--text)">this computer</b> with a data cable.
+            If the port picker shows nothing, or detection fails, hold <code style="font-family:var(--mono);font-size:12.5px;background:var(--panel-3);padding:1px 6px;border-radius:5px">BOOT</code>
+            while plugging in to force download mode.
+          </p>
+        </div>
+      </section>
+
+      <section class="step">
+        <div class="step-head">
+          <span class="step-num">3</span>
+          <h2>Flash the firmware</h2>
+          <span class="hint" id="sizeHint"></span>
+        </div>
+
+        <div class="files" id="fileList" aria-hidden="true"></div>
+
+        <div class="overall">
+          <div class="o-top"><span id="overallLabel">Ready</span><span id="overallPct">0%</span></div>
+          <div class="o-bar"><i id="overallBar"></i></div>
+        </div>
+
+        <div class="opts">
+          <label><input type="checkbox" id="eraseAll" /> Full erase (resets NVS / Wi-Fi)</label>
+          <label>Speed
+            <select id="baud">
+              <option value="115200">115200</option>
+              <option value="230400">230400</option>
+              <option value="460800" selected>460800</option>
+              <option value="921600">921600</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="row" style="margin-top:18px">
+          <button class="btn btn-primary" id="flashBtn" disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M13 2 4.5 13H11l-1 9 8.5-11H12l1-9Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+            Flash firmware
+          </button>
+          <button class="btn btn-ghost btn-sm" id="verifyBtn" disabled>Verify board</button>
+          <span class="status" id="flashStatus" data-state="idle"><span class="pip"></span><span class="label">Idle</span></span>
+        </div>
+
+        <p style="margin:16px 0 0;font-size:12.5px;color:var(--muted-2);font-family:var(--mono)" id="hashNote"></p>
+      </section>
+
+      <!-- ---------------- next steps ---------------- -->
+      <section class="next" id="next">
+        <h2>Then wire up the agent</h2>
+        <p>Once flashed, the board speaks ECP over USB serial. Point the MCP server at it:</p>
+        <div class="split">
+          <pre class="code"><span class="c"># clone &amp; install the server</span>
+git clone https://github.com/K19GMC/esp32-mcp
+cd esp32-mcp
+./scripts/setup.sh
+
+<span class="c"># check the board is seen</span>
+./scripts/run.sh --list</pre>
+          <pre class="code"><span class="c">// add to opencode.json</span>
+{
+  <span class="k">"mcp"</span>: {
+    <span class="k">"esp32"</span>: {
+      <span class="k">"type"</span>: <span class="s">"local"</span>,
+      <span class="k">"command"</span>: [<span class="s">"/abs/path/scripts/run.sh"</span>],
+      <span class="k">"enabled"</span>: <span class="s">true</span>
+    }
+  }
+}</pre>
+        </div>
+        <ul class="kv" style="margin-top:18px">
+          <li><b>Pins</b><span><code>gpio_write</code>, <code>gpio_read</code>, <code>adc_read</code> — read and drive any safe GPIO.</span></li>
+          <li><b>Motion</b><span><code>pwm_write</code>, <code>servo_write</code>, <code>tone_play</code> — dim LEDs, sweep a servo, buzz a speaker.</span></li>
+          <li><b>I²C</b><span><code>i2c_scan</code>, <code>i2c_read</code>, <code>i2c_write</code> — find and talk to sensors and displays.</span></li>
+          <li><b>Events</b><span><code>gpio_watch</code>, <code>wait_for_event</code> — react to a button or sensor edge.</span></li>
+        </ul>
+      </section>
+    </main>
+
+    <!-- ---------------- console ---------------- -->
+    <aside class="panel console">
+      <div class="chead">
+        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>esptool — console</span>
+        <span class="spacer"></span>
+        <button class="btn btn-ghost btn-sm" id="clearBtn" style="padding:4px 9px;font-size:12px">Clear</button>
+      </div>
+      <pre id="log" aria-live="polite" aria-label="Flashing log"></pre>
+    </aside>
+  </div>
+
+  <footer>
+    <span>MIT licensed · firmware images are built from the repo at <a href="https://github.com/K19GMC/esp32-mcp" target="_blank" rel="noopener">github.com/K19GMC/esp32-mcp</a></span>
+    <span class="spacer"></span>
+    <span id="buildTag">flasher 1.0</span>
+  </footer>
+</div>
+
+<script src="esptool.bundle.js"></script>
+<script src="flasher.js"></script>
+</body>
+</html>
