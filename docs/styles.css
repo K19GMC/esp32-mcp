@@ -147,6 +147,11 @@ h1 .dim { color: var(--muted); }
 /* ---------- board cards ---------- */
 .boards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; }
 @media (max-width: 620px) { .boards { grid-template-columns: 1fr; } }
+@media (max-width: 620px) {
+  /* the right-hand hints wrap under the step title and crowd it on phones */
+  .step-head { flex-wrap: wrap; gap: 6px 12px; }
+  .step-head .hint { margin-left: 0; flex-basis: 100%; }
+}
 .board {
   position: relative;
   text-align: left;
