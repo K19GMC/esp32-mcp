@@ -356,9 +356,13 @@
       setOverall(100, "Flash complete");
       setStatus(flashStatusEl, "busy", "Resetting board…");
       log("Flash complete — resetting board.", "ok");
-      return loader.after("hard_reset");
+      // A board on native USB (S3/C3) can refuse the RTS reset. The flash itself
+      // already succeeded, so a reset error must not be reported as a failure.
+      return loader.after("hard_reset").catch(function (err) {
+        log("  (reset failed: " + (err && err.message ? err.message : err) + " — unplug and replug the board)", "warn");
+      });
     }).then(function () {
-      return transport.disconnect();
+      return transport.disconnect().catch(function () {});
     }).then(function () {
       loader = null;
       transport = null;
