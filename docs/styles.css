@@ -145,7 +145,7 @@ h1 .dim { color: var(--muted); }
 .step-head .hint { margin-left: auto; font-family: var(--mono); font-size: 11.5px; color: var(--muted-2); }
 
 /* ---------- board cards ---------- */
-.boards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; }
+.boards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 11px; }
 @media (max-width: 620px) { .boards { grid-template-columns: 1fr; } }
 @media (max-width: 620px) {
   /* the right-hand hints wrap under the step title and crowd it on phones */

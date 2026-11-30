@@ -51,6 +51,18 @@
         { name: "partitions.bin", url: "firmware/esp32-c3-devkitm-1/partitions.bin", address: 0x8000, sha256: "148b959cbff1c38aa8e1d5c0ba9d612c54997b945e56a63f41223eef650653a1" },
         { name: "firmware.bin", url: "firmware/esp32-c3-devkitm-1/firmware.bin", address: 0x10000, sha256: "034a0b469b54683e37844d1815718a16ea50adc8f4bf6c98275b8e51dd205665" }
       ]
+    },
+    "m5stack-sticks3": {
+      label: "M5StickC S3",
+      chip: "ESP32-S3",
+      chipLabel: "ESP32-S3 (N8R8)",
+      note: "8 MB flash · 8 MB PSRAM",
+      size: 8 * 1024 * 1024,
+      files: [
+        { name: "bootloader.bin", url: "firmware/m5stack-sticks3/bootloader.bin", address: 0x0, sha256: "883bb1e4765f12902e56b4bb901d0504df2ea2396bba8d79a7b29ae87d4b3658" },
+        { name: "partitions.bin", url: "firmware/m5stack-sticks3/partitions.bin", address: 0x8000, sha256: "1d9cca96de0fe07ad7fc0648b9878ddecd9ce565e38b589ad20fea698ed4c80c" },
+        { name: "firmware.bin", url: "firmware/m5stack-sticks3/firmware.bin", address: 0x10000, sha256: "36e49a2904d85d0a77462e587e5934c90579245e08de4bbcfbfaa7a8f9ef9ebb" }
+      ]
     }
   };
 

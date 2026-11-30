@@ -53,6 +53,9 @@ static bool isRestrictedPin(int pin) {
   if (pin >= 6 && pin <= 11) return true;  // SPI flash
 #elif CONFIG_IDF_TARGET_ESP32S3
   if (pin >= 26 && pin <= 32) return true; // SPI flash / PSRAM
+#ifdef ECP_PSRAM_OCTAL
+  if (pin >= 33 && pin <= 37) return true; // extra octal PSRAM data lines
+#endif
 #elif CONFIG_IDF_TARGET_ESP32C3
   if (pin >= 11 && pin <= 17) return true; // SPI flash
 #elif CONFIG_IDF_TARGET_ESP32S2
