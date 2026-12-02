@@ -36,6 +36,7 @@ charge-only).
 |---|---|---|
 | ESP32 DevKit (WROOM-32) | `esp32dev` | most common, CP2102/CH340 UART bridge |
 | ESP32-S3-DevKitC-1 | `esp32-s3-devkitc-1` | native USB, no bridge chip |
+| ESP32-S3 SuperMini | `esp32-s3-supermini` | 4 MB flash, native USB only (USB CDC on boot), LED on GPIO48 |
 | ESP32-C3-DevKitM-1 | `esp32-c3-devkitm-1` | native USB |
 | M5StickC S3 (StickS3) | `m5stack-sticks3` | 8 MB flash + 8 MB octal PSRAM, native USB only — flashed with USB CDC on boot |
 | anything else ESP32 | your own env | set `board = ...` in `platformio.ini` |
@@ -54,6 +55,10 @@ Typical wiring for the examples below:
 On the M5StickC S3 those same GPIO numbers are used; its Grove/expansion pins
 are labelled on the board. GPIO33–37 are reserved there for octal PSRAM, and a
 write to them is refused unless `ECP_ALLOW_RESTRICTED_PINS=1` is set.
+
+On the ESP32-S3 SuperMini the side headers are GPIO1–13, 43 and 44; the rest sit
+on the underside pads. Its 2 MB PSRAM is quad-SPI, so GPIO33–37 stay usable, and
+the WS2812 RGB LED shares GPIO48 with a plain LED — driving 48 lights both.
 
 ---
 

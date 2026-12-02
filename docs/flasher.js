@@ -39,6 +39,19 @@
         { name: "firmware.bin", url: "firmware/esp32-s3-devkitc-1/firmware.bin", address: 0x10000, sha256: "31e1c1797d1813e6f90e17d3c5c7a28e4e6520bc2caf1dbf965c0ffde0257330" }
       ]
     },
+    "esp32-s3-supermini": {
+      label: "ESP32-S3 SuperMini",
+      chip: "ESP32-S3",
+      chipLabel: "ESP32-S3 (FH4R2)",
+      note: "4 MB flash · native USB",
+      led: 48,
+      size: 4 * 1024 * 1024,
+      files: [
+        { name: "bootloader.bin", url: "firmware/esp32-s3-supermini/bootloader.bin", address: 0x0, sha256: "66cf6c060fc857c8ea6d6812aab8e9b27448431846426218b6fb81526b31e564" },
+        { name: "partitions.bin", url: "firmware/esp32-s3-supermini/partitions.bin", address: 0x8000, sha256: "148b959cbff1c38aa8e1d5c0ba9d612c54997b945e56a63f41223eef650653a1" },
+        { name: "firmware.bin", url: "firmware/esp32-s3-supermini/firmware.bin", address: 0x10000, sha256: "1244ec881492a08f66df92ff576857cbaeac12a8a2bd325d39201905df5f3256" }
+      ]
+    },
     "esp32-c3-devkitm-1": {
       label: "ESP32-C3 DevKitM-1",
       chip: "ESP32-C3",
