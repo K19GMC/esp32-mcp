@@ -6,3 +6,6 @@ __pycache__/
 .idea/
 *.log
 .DS_Store
+
+# local secrets / share state
+.esp32-token

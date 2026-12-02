@@ -137,15 +137,64 @@ tools still load; each call tells the agent to plug one in.
 
 ### Remote (HTTP)
 
-For an agent on another machine, run the server with an HTTP transport and point
-the client at it:
+For an agent on another machine — including a hosted agent that cannot see
+your USB ports — run the server on the computer with the board and give the
+agent a URL it can reach.
+
+The easy path is the tunnel helper:
 
 ```sh
-./scripts/run.sh --transport streamable-http
+./scripts/share.sh            # random private URL, no token
+./scripts/share.sh --token    # also require a bearer token
 ```
 
-Only do this on a trusted network: the HTTP transport has no authentication and
-can drive hardware.
+It starts the server on `127.0.0.1:8765`, opens a Cloudflare quick tunnel
+(no account needed) and prints something like:
+
+```
+URL: https://monster-this-label-likewise.trycloudflare.com/mcp-a523420f...
+```
+
+Register that as a remote MCP server:
+
+```json
+{
+  "mcp": {
+    "esp32": {
+      "type": "remote",
+      "url": "https://monster-this-label-likewise.trycloudflare.com/mcp-a523420f...",
+      "enabled": true
+    }
+  }
+}
+```
+
+With `--token`, add the header `Authorization: Bearer <token>` (the token is
+created once in `.esp32-token`).
+
+Things to know:
+
+- **The URL is the credential.** The random path is what keeps strangers out;
+  treat the whole URL like a password. Anyone who has it can drive the board.
+- **TLS ends at Cloudflare**, so Cloudflare can see the traffic. Use a named
+  tunnel with Cloudflare Access, or a VPN, if that matters.
+- **The quick-tunnel hostname changes every run.** Keep the window open; for a
+  stable address use `cloudflared tunnel` with your own domain, or ngrok with a
+  reserved domain, pointed at `http://127.0.0.1:8765`.
+- **Best option when you can choose:** run the agent on the same computer as the
+  board and use stdio. No tunnel, no URL, nothing exposed.
+
+Raw server form, without the helper:
+
+```sh
+./scripts/run.sh --transport streamable-http --host 127.0.0.1 --http-port 8765 \
+  --path /mcp --token "$(cat .esp32-token)"
+```
+
+`--transport sse` is still available for older clients. Never bind `0.0.0.0`
+without a token on an untrusted network: the HTTP transport can drive real
+hardware.
+
 
 ---
 
@@ -260,7 +309,7 @@ esp32-mcp/
 │   ├── sim.py           # simulated ESP32 (pseudo-terminal)
 │   ├── test_mcp_e2e.py  # end-to-end test, no hardware
 │   └── requirements.txt
-└── scripts/             # setup.sh, run.sh, sim.sh, test.sh
+└── scripts/             # setup.sh, run.sh, share.sh, sim.sh, test.sh
 ```
 
 ## License

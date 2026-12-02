@@ -22,6 +22,7 @@ import argparse
 import json
 import os
 import queue
+import secrets
 import sys
 import threading
 import time
@@ -52,6 +53,28 @@ except ImportError:  # run as a plain script
 
 VERSION = "1.0.0"
 DEFAULT_BAUD = int(os.environ.get("ESP32_MCP_BAUD", "115200"))
+
+
+class BearerAuth:
+    """ASGI guard for the HTTP transports: require `Authorization: Bearer <token>`."""
+
+    def __init__(self, app: Any, token: str) -> None:
+        self.app = app
+        self._expected = f"Bearer {token}".encode()
+
+    async def __call__(self, scope: Dict[str, Any], receive: Any, send: Any) -> None:
+        if scope.get("type") == "http":
+            headers = dict(scope.get("headers") or [])
+            got = headers.get(b"authorization", b"")
+            if not secrets.compare_digest(got, self._expected):
+                await send({"type": "http.response.start", "status": 401,
+                            "headers": [(b"content-type", b"application/json"),
+                                        (b"www-authenticate", b'Bearer realm="esp32-mcp"')]})
+                await send({"type": "http.response.body",
+                            "body": b'{"error":"unauthorized"}'})
+                return
+        await self.app(scope, receive, send)
+
 
 
 class NoDevice(RuntimeError):
@@ -340,6 +363,16 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--baud", type=int, default=DEFAULT_BAUD)
     ap.add_argument("--transport", default="stdio",
                     choices=["stdio", "sse", "streamable-http"])
+    ap.add_argument("--host", default=os.environ.get("ESP32_MCP_HOST", "127.0.0.1"),
+                    help="HTTP bind address (default 127.0.0.1)")
+    ap.add_argument("--http-port", type=int,
+                    default=int(os.environ.get("ESP32_MCP_HTTP_PORT", "8765")),
+                    help="HTTP port (default 8765)")
+    ap.add_argument("--path", default=os.environ.get("ESP32_MCP_PATH", "/mcp"),
+                    help="streamable-http endpoint path (default /mcp)")
+    ap.add_argument("--token", default=os.environ.get("ESP32_MCP_TOKEN", ""),
+                    help="require 'Authorization: Bearer <token>' on HTTP requests "
+                         "(or set ESP32_MCP_TOKEN)")
     args = ap.parse_args(argv)
 
     if args.list:
@@ -356,8 +389,44 @@ def main(argv: Optional[List[str]] = None) -> int:
         os.environ["ESP32_MCP_BAUD"] = str(args.baud)
 
     server = _server()
-    server.run(transport=args.transport)
+    if args.transport == "stdio":
+        server.run(transport="stdio")
+        return 0
+
+    _serve_http(server, args)
     return 0
+
+
+def _serve_http(server: Any, args: argparse.Namespace) -> None:
+    """Serve the MCP endpoint over HTTP, optionally behind a bearer token."""
+    import uvicorn
+
+    security = None
+    try:
+        from mcp.server.transport_security import TransportSecuritySettings
+        # A tunnel forwards a Host header we cannot know in advance. Access is
+        # guarded by the bind address, the URL path, and an optional bearer
+        # token, so the localhost-only Host check is off for HTTP mode.
+        security = TransportSecuritySettings(enable_dns_rebinding_protection=False)
+    except Exception:  # noqa: BLE001 - older SDK
+        security = None
+
+    if args.transport == "sse":
+        app = server.sse_app(host=args.host, transport_security=security)
+        public_path = "/sse"
+    else:
+        app = server.streamable_http_app(streamable_http_path=args.path,
+                                         host=args.host,
+                                         transport_security=security)
+        public_path = args.path
+
+    if args.token:
+        app.add_middleware(BearerAuth, token=args.token)
+
+    auth = "bearer token required" if args.token else "NO AUTH - trusted networks only"
+    print(f"esp32-mcp on http://{args.host}:{args.http_port}{public_path} ({auth})",
+          flush=True)
+    uvicorn.run(app, host=args.host, port=args.http_port, log_level="info")
 
 
 if __name__ == "__main__":
